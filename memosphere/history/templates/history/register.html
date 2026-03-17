@@ -1,0 +1,338 @@
+{% extends 'history/base.html' %}
+{% load static %}
+
+{% block title %}Register - PADRE GARCIA{% endblock %}
+
+{% block content %}
+<style>
+    .auth-clean {
+        min-height: calc(100vh - 120px);
+        display: grid;
+        place-items: center;
+        padding: 2rem 0;
+    }
+
+    .auth-clean-card {
+        width: min(1080px, 96vw);
+        background: #fff;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+    }
+
+    .auth-clean-grid {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        min-height: 640px;
+    }
+
+    .auth-clean-visual {
+        background: linear-gradient(165deg, #f4fbf7 0%, #ebf7ef 60%, #e4f1e8 100%);
+        padding: 2.2rem;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .auth-clean-blob {
+        position: absolute;
+        border-radius: 999px;
+        background: rgba(26, 95, 63, 0.07);
+    }
+
+    .auth-clean-blob.one {
+        width: 180px;
+        height: 180px;
+        top: 30px;
+        left: 25px;
+    }
+
+    .auth-clean-blob.two {
+        width: 240px;
+        height: 240px;
+        right: 15px;
+        bottom: 20px;
+    }
+
+    .auth-clean-illustration {
+        width: 90%;
+        max-width: 400px;
+        aspect-ratio: 4 / 3;
+        border-radius: 20px;
+        background: #fff;
+        border: 1px solid rgba(26, 95, 63, 0.1);
+        box-shadow: 0 15px 35px rgba(26, 95, 63, 0.12);
+        position: relative;
+        display: grid;
+        place-items: center;
+    }
+
+    .auth-clean-illustration i {
+        font-size: 4.5rem;
+        color: var(--primary-color);
+    }
+
+    .auth-clean-lines {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        right: 20px;
+        display: grid;
+        gap: 8px;
+    }
+
+    .auth-clean-lines span {
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(26, 95, 63, 0.12);
+    }
+
+    .auth-clean-form {
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #fff;
+    }
+
+    .auth-clean-title {
+        text-align: center;
+        font-size: 2.2rem;
+        margin-bottom: 0.5rem;
+        font-weight: 800;
+        color: #111827;
+        letter-spacing: -0.5px;
+    }
+
+    .auth-clean-subtitle {
+        text-align: center;
+        color: #6b7280;
+        margin-bottom: 2.5rem;
+        font-size: 1rem;
+    }
+
+    .auth-grid-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+    }
+
+    .auth-field {
+        margin-bottom: 1.25rem;
+    }
+
+    .auth-field label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #374151;
+        font-size: 0.9rem;
+    }
+
+    .auth-field label i {
+        width: 20px;
+        color: var(--primary-color);
+        opacity: 0.7;
+    }
+
+    .auth-input-wrap {
+        position: relative;
+    }
+
+    .auth-clean input,
+    .auth-clean select {
+        width: 100%;
+        height: 48px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 0.7rem 1rem;
+        font-size: 0.95rem;
+        transition: var(--transition);
+        background: #fdfdfd;
+    }
+
+    .auth-clean input:focus,
+    .auth-clean select:focus {
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 4px rgba(45, 134, 89, 0.1);
+        outline: 0;
+        background: #fff;
+    }
+
+    .auth-clean .helptext, .auth-clean .form-text {
+        font-size: 0.75rem;
+        color: #6b7280;
+        margin-top: 0.4rem;
+        display: block;
+        line-height: 1.4;
+    }
+
+    .auth-clean .text-danger {
+        font-size: 0.78rem;
+        font-weight: 500;
+        margin-top: 0.4rem;
+    }
+
+    .auth-clean-btn {
+        width: 100%;
+        height: 52px;
+        border: 0;
+        border-radius: 14px;
+        color: #fff;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-top: 1rem;
+        background: linear-gradient(90deg, #72b3f1 0%, #3a86e8 100%);
+        transition: var(--transition);
+        cursor: pointer;
+    }
+
+    .auth-clean-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(58, 134, 232, 0.3);
+    }
+
+    .auth-clean-foot {
+        margin-top: 1.5rem;
+        text-align: center;
+        color: #4b5563;
+        font-size: 0.95rem;
+    }
+
+    .auth-clean-foot a {
+        color: #2563eb;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .auth-clean-foot a:hover {
+        text-decoration: underline;
+    }
+
+    #id_username, #id_email, #id_first_name, #id_last_name, #id_password1, #id_password2, #id_barangay {
+        width: 100%;
+        padding: 0.7rem 1rem;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fdfdfd;
+        font-size: 0.95rem;
+        transition: var(--transition);
+    }
+
+    #id_username:focus, #id_email:focus, #id_first_name:focus, #id_last_name:focus, #id_password1:focus, #id_password2:focus, #id_barangay:focus {
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 4px rgba(45, 134, 89, 0.1);
+        background: #fff;
+        outline: none;
+    }
+
+    @media (max-width: 992px) {
+        .auth-clean-grid {
+            grid-template-columns: 1fr;
+        }
+        .auth-clean-visual {
+            display: none;
+        }
+        .auth-clean-card {
+            width: min(550px, 94vw);
+        }
+        .auth-clean-form {
+            padding: 2rem 1.5rem;
+        }
+        .auth-grid-split {
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
+    }
+</style>
+
+<div class="auth-clean">
+    <div class="auth-clean-card">
+        <div class="auth-clean-grid">
+            <section class="auth-clean-visual" aria-hidden="true">
+                <span class="auth-clean-blob one"></span>
+                <span class="auth-clean-blob two"></span>
+                <div class="auth-clean-illustration">
+                    <i class="fas fa-user-plus"></i>
+                    <div class="auth-clean-lines">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="auth-clean-form">
+                <h1 class="auth-clean-title">Join Us</h1>
+                <p class="auth-clean-subtitle">Create your PADRE GARCIA account today</p>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="auth-grid-split">
+                        <div class="auth-field">
+                            <label for="{{ form.first_name.id_for_label }}"><i class="fas fa-user"></i> First Name</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}<div class="text-danger">{{ form.first_name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="auth-field">
+                            <label for="{{ form.last_name.id_for_label }}"><i class="fas fa-user"></i> Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}<div class="text-danger">{{ form.last_name.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="{{ form.username.id_for_label }}"><i class="fas fa-at"></i> Username</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}<div class="text-danger">{{ form.username.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="{{ form.email.id_for_label }}"><i class="fas fa-envelope"></i> Email Address</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="text-danger">{{ form.email.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="{{ form.barangay.id_for_label }}"><i class="fas fa-map-marker-alt"></i> Barangay</label>
+                        {{ form.barangay }}
+                        {% if form.barangay.errors %}<div class="text-danger">{{ form.barangay.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="auth-grid-split">
+                        <div class="auth-field">
+                            <label for="{{ form.password1.id_for_label }}"><i class="fas fa-lock"></i> Password</label>
+                            {{ form.password1 }}
+                        </div>
+                        <div class="auth-field">
+                            <label for="{{ form.password2.id_for_label }}"><i class="fas fa-check-circle"></i> Confirm</label>
+                            {{ form.password2 }}
+                        </div>
+                    </div>
+                    {% if form.password1.errors or form.password2.errors %}
+                        <div class="text-danger mb-3">{{ form.password1.errors.0 }} {{ form.password2.errors.0 }}</div>
+                    {% endif %}
+
+                    <button type="submit" class="auth-clean-btn">Sign Up Now</button>
+                </form>
+
+                <p class="auth-clean-foot">
+                    Already have an account? <a href="{% url 'user-login' %}">Login here</a>
+                </p>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

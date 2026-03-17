@@ -1,0 +1,104 @@
+{% extends 'history/base.html' %}
+
+{% block title %}Photo Gallery - PADRE GARCIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .carousel-item img {
+        height: 500px;
+        object-fit: contain;
+        background: #1a1a1a;
+    }
+    @media (max-width: 768px) {
+        .carousel-item img { height: 300px; }
+    }
+    @media (max-width: 480px) {
+        .carousel-item img { height: 220px; }
+        .carousel-caption h5 { font-size: 0.9rem; }
+        .carousel-caption p { display: none; }
+    }
+    .carousel-control-prev, .carousel-control-next {
+        width: 10%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section py-4 py-md-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="fas fa-images me-3"></i>Photo Gallery</h1>
+        <p class="lead mb-0">A visual journey through Padre Garcia's heritage</p>
+    </div>
+</div>
+
+<div class="container my-4 my-md-5">
+    <div class="card border-0 shadow-lg overflow-hidden">
+        <div id="carousel" class="carousel slide" data-bs-ride="carousel">
+            <div class="carousel-indicators" id="carousel-indicators"></div>
+            <div class="carousel-inner" id="carousel-content">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Loading photos...</p>
+                </div>
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#carousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon"></span>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#carousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon"></span>
+                <span class="visually-hidden">Next</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    fetch('/history/api/memories/?type=photo')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('carousel-content');
+            const indicators = document.getElementById('carousel-indicators');
+            const memories = data.results || data;
+
+            const photoMemories = memories.filter(m => m.photo);
+
+            if (photoMemories.length === 0) {
+                container.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-images fa-3x mb-3"></i><p>No photos available yet.</p></div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            photoMemories.forEach((memory, index) => {
+                // Indicator
+                const indicator = document.createElement('button');
+                indicator.type = 'button';
+                indicator.setAttribute('data-bs-target', '#carousel');
+                indicator.setAttribute('data-bs-slide-to', index);
+                if (index === 0) indicator.classList.add('active');
+                indicators.appendChild(indicator);
+
+                // Slide
+                const item = document.createElement('div');
+                item.className = `carousel-item ${index === 0 ? 'active' : ''}`;
+                item.innerHTML = `
+                    <img src="${memory.photo}" class="d-block w-100" alt="${memory.title}">
+                    <div class="carousel-caption d-none d-sm-block">
+                        <h5 class="fw-bold">${memory.title}</h5>
+                        <p><i class="fas fa-map-marker-alt me-1"></i>${memory.location}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        })
+        .catch(error => {
+            console.error('Error loading gallery:', error);
+            document.getElementById('carousel-content').innerHTML =
+                '<div class="alert alert-danger m-3">Error loading photos.</div>';
+        });
+</script>
+{% endblock %}

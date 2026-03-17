@@ -1,0 +1,327 @@
+{% extends 'history/base.html' %}
+
+{% block title %}{{ memory.title }} - PADRE GARCIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media (max-width: 768px) {
+        #detailMap { height: 250px !important; }
+        #panorama { height: 280px !important; }
+        .card-title.fw-bold.mb-0 { font-size: 1.35rem; }
+    }
+    @media (max-width: 480px) {
+        #detailMap { height: 200px !important; }
+        #panorama { height: 220px !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-4 my-md-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0 mb-4">
+                {% if memory.photo %}
+                <img src="{{ memory.photo.url }}" class="card-img-top" alt="{{ memory.title }}" style="max-height: 500px; object-fit: cover;">
+                {% endif %}
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+                        <h2 class="card-title fw-bold mb-0">{{ memory.title }}</h2>
+                        {% if memory.is_verified %}
+                        <span class="badge badge-verified fs-6">
+                            <i class="fas fa-check-circle me-1"></i>Verified
+                        </span>
+                        {% else %}
+                        <span class="badge badge-pending fs-6">
+                            <i class="fas fa-clock me-1"></i>Pending
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="card-text fs-5 text-muted mb-4" style="line-height: 1.7;">{{ memory.description }}</p>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Memory Type</h6>
+                                <p class="mb-0"><i class="fas fa-tag me-2" style="color: var(--primary-color);"></i>{{ memory.get_memory_type_display }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Location</h6>
+                                <p class="mb-0"><i class="fas fa-map-marker-alt me-2" style="color: var(--primary-color);"></i>{{ memory.location }}</p>
+                            </div>
+                            {% if memory.date %}
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Date</h6>
+                                <p class="mb-0"><i class="fas fa-calendar me-2" style="color: var(--primary-color);"></i>{{ memory.date }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Submitted By</h6>
+                                <p class="mb-0"><i class="fas fa-user me-2" style="color: var(--primary-color);"></i>{{ memory.contributor.username }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Submitted On</h6>
+                                <p class="mb-0"><i class="fas fa-clock me-2" style="color: var(--primary-color);"></i>{{ memory.submitted_at|date:"F d, Y" }}</p>
+                            </div>
+                            {% if memory.verified_by %}
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Verified By</h6>
+                                <p class="mb-0"><i class="fas fa-user-check me-2" style="color: var(--primary-color);"></i>{{ memory.verified_by.username }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    {% if memory.audio %}
+                    <hr class="my-4">
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-microphone me-2" style="color: var(--primary-color);"></i>Audio Recording</h5>
+                        <audio controls class="w-100" style="border-radius: 10px;">
+                            <source src="{{ memory.audio.url }}" type="audio/mpeg">
+                            Your browser does not support the audio element.
+                        </audio>
+                    </div>
+                    {% endif %}
+                    
+                    {% if memory.video %}
+                    <hr class="my-4">
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-video me-2" style="color: var(--primary-color);"></i>Video</h5>
+                        <video controls class="w-100" style="border-radius: 10px;">
+                            <source src="{{ memory.video.url }}" type="video/mp4">
+                            Your browser does not support the video element.
+                        </video>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            {% if memory.latitude and memory.longitude %}
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Location</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="detailMap" style="height: 300px;"></div>
+                </div>
+                <div class="card-footer bg-white p-3">
+                    <button id="toggleStreetView" class="btn btn-success w-100">
+                        <i class="fas fa-street-view me-2"></i>Show Street View
+                    </button>
+                </div>
+            </div>
+            
+            <div id="streetViewCard" class="card shadow-lg border-0 mb-4" style="display: none;">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-street-view me-2"></i>Street View</h5>
+                    <button id="closeStreetView" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div id="panorama" style="height: 400px;"></div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="card shadow-lg border-0">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-link me-2"></i>Related Memories</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-0"><i class="fas fa-info-circle me-2"></i>Coming soon...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Google Maps API with Street View -->
+<script>
+    function loadGoogleMapsAPI() {
+        return new Promise((resolve, reject) => {
+            if (typeof google !== 'undefined' && google.maps) {
+                resolve();
+                return;
+            }
+            
+            const script = document.createElement('script');
+            script.src = 'https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=geometry';
+            script.async = true;
+            script.defer = true;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error('Failed to load Google Maps API'));
+            document.head.appendChild(script);
+        });
+    }
+    
+    // Load Google Maps when page loads
+    loadGoogleMapsAPI().catch(err => console.error('Google Maps error:', err));
+</script>
+
+{% if memory.latitude and memory.longitude %}
+<script>
+    const detailMap = L.map('detailMap').setView([{{ memory.latitude }}, {{ memory.longitude }}], 15);
+    
+    // Define base layers for different map views
+    const streetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    });
+    
+    const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19
+    });
+    
+    const terrainMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        attribution: 'Map data: &copy; OpenStreetMap contributors',
+        maxZoom: 17
+    });
+    
+    // Add default layer
+    streetMap.addTo(detailMap);
+    
+    // Add layer control
+    L.control.layers({
+        "Street Map": streetMap,
+        "Satellite View": satelliteMap,
+        "Terrain Map": terrainMap
+    }).addTo(detailMap);
+    
+    // Add marker
+    L.marker([{{ memory.latitude }}, {{ memory.longitude }}]).addTo(detailMap)
+        .bindPopup('{{ memory.title }}').openPopup();
+    
+    // Fetch and display Padre Garcia municipality boundary
+    fetch('https://nominatim.openstreetmap.org/search?q=Padre+Garcia,+Batangas,+Philippines&format=geojson&polygon_geojson=1&limit=1')
+        .then(response => response.json())
+        .then(data => {
+            if (data.features && data.features.length > 0) {
+                const boundary = data.features[0];
+                L.geoJSON(boundary, {
+                    style: {
+                        color: '#28a745',      
+                        weight: 3,             
+                        fillOpacity: 0.1,    
+                        fillColor: '#28a745',  
+                        dashArray: '10, 5'      
+                    },
+                    interactive: false         
+                }).addTo(detailMap);
+            }
+        })
+        .catch(error => console.log('Boundary data not available:', error));
+    
+    // Street View functionality
+    let panoramaViewer = null;
+    let streetViewService = null;
+    
+    // Initialize Google Maps components when API is ready
+    loadGoogleMapsAPI().then(() => {
+        streetViewService = new google.maps.StreetViewService();
+    }).catch(err => {
+        console.error('Failed to initialize Street View:', err);
+    });
+    
+    document.getElementById('toggleStreetView').addEventListener('click', function() {
+        const streetViewCard = document.getElementById('streetViewCard');
+        const button = this;
+        
+        if (!streetViewService) {
+            alert('Street View is still loading. Please wait a moment and try again.');
+            return;
+        }
+        
+        if (streetViewCard.style.display === 'none') {
+            streetViewCard.style.display = 'block';
+            button.innerHTML = '<i class="fas fa-times me-2"></i>Hide Street View';
+            button.classList.remove('btn-success');
+            button.classList.add('btn-secondary');
+            
+            // Fetch Street View panorama
+            if (!panoramaViewer) {
+                fetchStreetView({{ memory.latitude }}, {{ memory.longitude }});
+            }
+            
+            // Smooth scroll to street view
+            streetViewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+            streetViewCard.style.display = 'none';
+            button.innerHTML = '<i class="fas fa-street-view me-2"></i>Show Street View';
+            button.classList.remove('btn-secondary');
+            button.classList.add('btn-success');
+        }
+    });
+    
+    document.getElementById('closeStreetView').addEventListener('click', function() {
+        document.getElementById('streetViewCard').style.display = 'none';
+        const button = document.getElementById('toggleStreetView');
+        button.innerHTML = '<i class="fas fa-street-view me-2"></i>Show Street View';
+        button.classList.remove('btn-secondary');
+        button.classList.add('btn-success');
+    });
+    
+    function fetchStreetView(lat, lng) {
+        const panoramaDiv = document.getElementById('panorama');
+        panoramaDiv.innerHTML = '<div class="text-center p-5"><div class="spinner-border text-success" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-3">Loading Street View...</p></div>';
+        
+        const location = new google.maps.LatLng(lat, lng);
+        
+        streetViewService.getPanorama({
+            location: location,
+            radius: 50,
+            source: google.maps.StreetViewSource.OUTDOOR
+        }, function(data, status) {
+            if (status === google.maps.StreetViewStatus.OK) {
+                // Street View available
+                const panoLocation = data.location.latLng;
+                
+                panoramaViewer = new google.maps.StreetViewPanorama(
+                    panoramaDiv,
+                    {
+                        position: panoLocation,
+                        pov: {
+                            heading: google.maps.geometry.spherical.computeHeading(panoLocation, location),
+                            pitch: 0
+                        },
+                        zoom: 1,
+                        addressControl: false,
+                        linksControl: true,
+                        panControl: true,
+                        enableCloseButton: false,
+                        fullscreenControl: true
+                    }
+                );
+            } else {
+                // No Street View available
+                panoramaDiv.innerHTML = `
+                    <div class="p-4 text-center">
+                        <i class="fas fa-street-view fa-3x text-muted mb-3"></i>
+                        <h6>Street View not available</h6>
+                        <p class="text-muted small mb-3">Google Street View coverage is not available at this location.</p>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.open('https://www.google.com/maps/@${lat},${lng},18z', '_blank')">
+                                <i class="fas fa-map me-1"></i>View on Google Maps
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="window.open('https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}&zoom=18', '_blank')">
+                                <i class="fas fa-map-marked-alt me-1"></i>OpenStreetMap
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+    }
+</script>
+{% endif %}
+{% endblock %}

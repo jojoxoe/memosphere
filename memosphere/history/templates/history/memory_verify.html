@@ -1,0 +1,14 @@
+{% extends 'history/base.html' %}
+
+{% block title %}Verify Memory - PADRE GARCIA{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Verify Memory #{{ pk }}</h2>
+    <div class="alert alert-info">
+        This feature is for historians and administrators only.
+        Please use the admin panel to verify memories.
+    </div>
+    <a href="/admin/" class="btn btn-primary">Go to Admin Panel</a>
+</div>
+{% endblock %}

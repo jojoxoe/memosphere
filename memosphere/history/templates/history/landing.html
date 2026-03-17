@@ -1,0 +1,344 @@
+{% extends 'history/base.html' %}
+
+{% block title %}PADRE GARCIA - Preserving Padre Garcia's Heritage{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media (max-width: 768px) {
+        .landing-hero { padding: 3rem 0 !important; }
+        .landing-hero .lead { font-size: 1.1rem !important; }
+        .landing-hero .hero-desc { font-size: 0.95rem !important; }
+        .landing-hero .btn-lg { font-size: 0.95rem; padding: 0.7rem 1.25rem; }
+        .landing-map-preview { padding: 1.5rem !important; }
+        .landing-map-preview h3 { font-size: 1.25rem; }
+        .stats-number { font-size: 2rem !important; }
+        .how-it-works-icon { width: 70px !important; height: 70px !important; }
+        .how-it-works-icon i { font-size: 1.5rem !important; }
+        .cta-buttons { flex-direction: column; }
+        .cta-buttons .btn { width: 100%; }
+    }
+    @media (max-width: 480px) {
+        .landing-hero { padding: 2rem 0 !important; }
+        .landing-hero .display-2 { font-size: 1.75rem !important; }
+        .landing-map-preview { display: none; }
+        .stats-number { font-size: 1.75rem !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section landing-hero" style="padding: 6rem 0;">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 text-white mb-5 mb-lg-0">
+                <h1 class="display-2 fw-bold mb-4" style="font-family: 'Playfair Display', serif; line-height: 1.2;">PADRE GARCIA</h1>
+                <p class="lead mb-4" style="font-size: 1.4rem; font-weight: 300;">Preserving the Digital Heritage of Padre Garcia, Batangas</p>
+                <p class="mb-4 hero-desc" style="font-size: 1.1rem; opacity: 0.95;">
+                    Share stories, photos, and oral histories that reflect our town's culture, traditions, and everyday life.
+                    Every memory is verified by local historians to maintain the integrity of our heritage.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'memory-map' %}" class="btn btn-light btn-lg">
+                        <i class="fas fa-map-marked-alt me-2"></i> Explore Map
+                    </a>
+                    <a href="{% url 'memory-timeline' %}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-clock me-2"></i> View Timeline
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <div class="p-4 bg-white rounded-4 shadow-lg landing-map-preview">
+                    <h3 class="mb-4 fw-bold" style="color: var(--primary-color);">
+                        <i class="fas fa-globe-americas me-2"></i>Interactive Heritage Map
+                    </h3>
+                    <p class="text-muted mb-4">Explore memories pinned to real locations across Padre Garcia</p>
+                    <div class="position-relative">
+                        <img src="https://via.placeholder.com/500x350/1a5f3f/ffffff?text=Padre+Garcia+Heritage+Map"
+                             alt="Map Preview" class="img-fluid rounded-3 shadow">
+                        <div class="position-absolute top-50 start-50 translate-middle">
+                            <a href="{% url 'memory-map' %}" class="btn btn-primary btn-lg shadow-lg">
+                                <i class="fas fa-play me-2"></i>Launch Map
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container my-5 py-5">
+    <div class="text-center mb-5">
+        <h2 class="display-5 fw-bold mb-3">Discover Our Heritage</h2>
+        <p class="lead text-muted">Connect with the past, present, and future of Padre Garcia</p>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-sm-6 col-md-4">
+            <div class="card h-100 border-0 shadow-sm text-center p-4">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                         style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));">
+                        <i class="fas fa-map-marked-alt fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h4 class="card-title fw-bold mb-3">Interactive Map</h4>
+                <p class="card-text text-muted mb-4">
+                    Explore memories pinned to specific locations - plazas, churches, schools, and landmarks across Padre Garcia.
+                </p>
+                <a href="{% url 'memory-map' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-right me-2"></i>View Map
+                </a>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-md-4">
+            <div class="card h-100 border-0 shadow-sm text-center p-4">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                         style="width: 80px; height: 80px; background: linear-gradient(135deg, #059669, #10b981);">
+                        <i class="fas fa-clock fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h4 class="card-title fw-bold mb-3">Timeline Journey</h4>
+                <p class="card-text text-muted mb-4">
+                    Travel through decades of verified memories and see how our town has evolved over time.
+                </p>
+                <a href="{% url 'memory-timeline' %}" class="btn btn-outline-success">
+                    <i class="fas fa-arrow-right me-2"></i>Browse Timeline
+                </a>
+            </div>
+        </div>
+
+        <div class="col-sm-12 col-md-4">
+            <div class="card h-100 border-0 shadow-sm text-center p-4">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                         style="width: 80px; height: 80px; background: linear-gradient(135deg, #f59e0b, #fbbf24);">
+                        <i class="fas fa-link fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h4 class="card-title fw-bold mb-3">Memory Chains</h4>
+                <p class="card-text text-muted mb-4">
+                    Follow connected stories that show how events, traditions, and families are linked through time.
+                </p>
+                <a href="{% url 'memory-chain-list' %}" class="btn btn-outline-warning">
+                    <i class="fas fa-arrow-right me-2"></i>Explore Chains
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="py-5" style="background: linear-gradient(180deg, #f9fafb 0%, #ffffff 100%);">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold mb-3">How It Works</h2>
+            <p class="lead text-muted">Join our community in preserving Padre Garcia's heritage</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-6 col-md-3 text-center">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center how-it-works-icon"
+                         style="width: 90px; height: 90px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); box-shadow: 0 8px 24px rgba(26,95,63,0.3);">
+                        <i class="fas fa-user-plus fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-3">1. Create Account</h5>
+                <p class="text-muted">Register to become a contributor to our town's digital heritage.</p>
+            </div>
+
+            <div class="col-6 col-md-3 text-center">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center how-it-works-icon"
+                         style="width: 90px; height: 90px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); box-shadow: 0 8px 24px rgba(26,95,63,0.3);">
+                        <i class="fas fa-camera fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-3">2. Share Memories</h5>
+                <p class="text-muted">Upload photos, videos, audio recordings, and stories about our town.</p>
+            </div>
+
+            <div class="col-6 col-md-3 text-center">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center how-it-works-icon"
+                         style="width: 90px; height: 90px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); box-shadow: 0 8px 24px rgba(26,95,63,0.3);">
+                        <i class="fas fa-check-circle fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-3">3. Verification</h5>
+                <p class="text-muted">Local historians verify submissions for accuracy and authenticity.</p>
+            </div>
+
+            <div class="col-6 col-md-3 text-center">
+                <div class="mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center how-it-works-icon"
+                         style="width: 90px; height: 90px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); box-shadow: 0 8px 24px rgba(26,95,63,0.3);">
+                        <i class="fas fa-trophy fa-2x text-white"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-3">4. Earn Badges</h5>
+                <p class="text-muted">Get recognized for your contributions with achievement badges.</p>
+            </div>
+        </div>
+
+        <div class="text-center mt-5">
+            {% if user.is_authenticated %}
+                <a href="{% url 'memory-list' %}" class="btn btn-primary btn-lg px-5">
+                    <i class="fas fa-upload me-2"></i>Share Your Memory
+                </a>
+            {% else %}
+                <div class="d-flex flex-wrap justify-content-center gap-3 cta-buttons">
+                    <a href="{% url 'user-login' %}" class="btn btn-primary btn-lg px-5">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login to Contribute
+                    </a>
+                    <a href="{% url 'user-register' %}" class="btn btn-outline-primary btn-lg px-5">
+                        <i class="fas fa-user-plus me-2"></i>Register Now
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Stats Section -->
+<div class="container my-5 py-5">
+    <div class="row text-center">
+        <div class="col-6 col-md-3 mb-4 mb-md-0">
+            <div class="mb-3 stats-number" style="font-size: 3rem; color: var(--primary-color);">
+                <strong id="memory-count">0</strong>
+            </div>
+            <h5>Verified Memories</h5>
+            <p class="text-muted d-none d-md-block">Stories preserved for future generations</p>
+        </div>
+
+        <div class="col-6 col-md-3 mb-4 mb-md-0">
+            <div class="mb-3 stats-number" style="font-size: 3rem; color: var(--primary-color);">
+                <strong id="contributor-count">0</strong>
+            </div>
+            <h5>Contributors</h5>
+            <p class="text-muted d-none d-md-block">Community members sharing stories</p>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="mb-3 stats-number" style="font-size: 3rem; color: var(--primary-color);">
+                <strong id="location-count">0</strong>
+            </div>
+            <h5>Locations</h5>
+            <p class="text-muted d-none d-md-block">Places across Padre Garcia</p>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="mb-3 stats-number" style="font-size: 3rem; color: var(--primary-color);">
+                <strong id="chain-count">0</strong>
+            </div>
+            <h5>Memory Chains</h5>
+            <p class="text-muted d-none d-md-block">Connected stories and events</p>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Memories Section -->
+<div class="bg-light py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold">Recent Memories</h2>
+            <p class="lead text-muted">Latest verified stories from our community</p>
+        </div>
+        
+        <div id="recent-memories" class="row g-4">
+            <!-- Recent memories will be loaded here -->
+        </div>
+        
+        <div class="text-center mt-5">
+            <a href="{% url 'memory-list' %}" class="btn btn-primary btn-lg">
+                View All Memories →
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Call to Action -->
+<div class="container my-5 py-5 text-center">
+    <h2 class="display-5 fw-bold mb-4">Ready to Preserve Our Heritage?</h2>
+    <p class="lead text-muted mb-4">
+        Every memory matters. Join us in creating a lasting digital archive of Padre Garcia's rich history.
+    </p>
+    {% if user.is_authenticated %}
+        <a href="{% url 'memory-list' %}" class="btn btn-primary btn-lg">
+            Share Your Memory Now
+        </a>
+    {% else %}
+        <a href="{% url 'user-login' %}" class="btn btn-primary btn-lg">
+            Get Started - Login or Register
+        </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load stats
+    fetch('/history/api/memories/')
+        .then(response => response.json())
+        .then(data => {
+            const memories = data.results || data;
+            document.getElementById('memory-count').textContent = data.count || memories.length;
+            
+            // Get unique contributors
+            const contributors = new Set(memories.map(m => m.contributor?.id).filter(Boolean));
+            document.getElementById('contributor-count').textContent = contributors.size;
+            
+            // Get unique locations
+            const locations = new Set(memories.map(m => m.location).filter(Boolean));
+            document.getElementById('location-count').textContent = locations.size;
+        });
+    
+    // Load chain count
+    fetch('/history/api/chains/')
+        .then(response => response.json())
+        .then(data => {
+            const chains = data.results || data;
+            document.getElementById('chain-count').textContent = chains.length;
+        });
+    
+    // Load recent memories
+    fetch('/history/api/memories/?page_size=3')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('recent-memories');
+            const memories = data.results || data;
+            
+            if (memories.length === 0) {
+                container.innerHTML = '<div class="col-12"><div class="alert alert-info">No memories yet. Be the first to contribute!</div></div>';
+                return;
+            }
+            
+            memories.slice(0, 3).forEach(memory => {
+                const card = document.createElement('div');
+                card.className = 'col-sm-6 col-md-4';
+                card.innerHTML = `
+                    <div class="card h-100 border-0 shadow-sm">
+                        ${memory.photo ? `<img src="${memory.photo}" class="card-img-top" alt="${memory.title}" style="height: 200px; object-fit: cover;">` : ''}
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title">${memory.title}</h5>
+                                <span class="badge badge-verified">✓</span>
+                            </div>
+                            <p class="card-text text-muted">${memory.description.substring(0, 100)}...</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">📍 ${memory.location}</small>
+                                <a href="/history/memories/${memory.id}/" class="btn btn-sm btn-outline-primary">View</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        });
+</script>
+{% endblock %}

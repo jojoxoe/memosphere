@@ -1,0 +1,60 @@
+{% extends 'history/base.html' %}
+
+{% block title %}{{ chain.name }} - PADRE GARCIA{% endblock %}
+
+{% block content %}
+<div class="hero-section py-4 py-md-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="fas fa-link me-3"></i>{{ chain.name }}</h1>
+        <p class="lead mb-0">{{ chain.description }}</p>
+    </div>
+</div>
+
+<div class="container my-4 my-md-5">
+    <h4 class="fw-bold mb-4"><i class="fas fa-images me-2" style="color: var(--primary-color);"></i>Connected Memories</h4>
+    <div class="row g-3 g-md-4">
+        {% for memory in chain.memories.all %}
+        <div class="col-sm-6 col-lg-4">
+            <div class="card memory-card h-100 border-0 shadow-sm">
+                {% if memory.photo %}
+                <img src="{{ memory.photo.url }}" class="card-img-top" alt="{{ memory.title }}" style="height: 180px; object-fit: cover;">
+                {% else %}
+                <div style="height: 140px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-image fa-3x text-white opacity-50"></i>
+                </div>
+                {% endif %}
+                <div class="card-body p-3">
+                    <h5 class="card-title fw-bold mb-2">{{ memory.title }}</h5>
+                    <p class="card-text text-muted small mb-3">{{ memory.description|truncatewords:20 }}</p>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">
+                            <i class="fas fa-map-marker-alt me-1"></i>{{ memory.location }}
+                        </small>
+                        {% if memory.date %}
+                        <small class="text-muted d-block">
+                            <i class="fas fa-calendar me-1"></i>{{ memory.date }}
+                        </small>
+                        {% endif %}
+                    </div>
+                    <a href="{% url 'memory-detail' memory.id %}" class="btn btn-primary btn-sm w-100">
+                        <i class="fas fa-eye me-2"></i>View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info border-0 shadow-sm">
+                <i class="fas fa-info-circle me-2"></i>No memories in this chain yet.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-4">
+        <a href="{% url 'memory-chain-list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Chains
+        </a>
+    </div>
+</div>
+{% endblock %}

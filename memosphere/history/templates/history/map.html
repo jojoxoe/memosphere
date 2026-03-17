@@ -1,0 +1,190 @@
+{% extends 'history/base.html' %}
+
+{% block title %}Interactive Map - PADRE GARCIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media (max-width: 768px) {
+        #map { height: 350px !important; }
+    }
+    @media (max-width: 480px) {
+        #map { height: 280px !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section py-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="fas fa-map-marked-alt me-3"></i>Explore Padre Garcia's Memories</h1>
+        <p class="lead mb-0">Navigate through verified memories pinned across Padre Garcia, Batangas</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-map me-2"></i>Interactive Memory Map</h5>
+                    <small class="text-white-50">Click on markers to view memory details</small>
+                </div>
+                <div class="card-body p-0">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filter Memories</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label"><i class="fas fa-tag me-2"></i>Memory Type</label>
+                            <select class="form-select" id="typeFilter">
+                                <option value="">All Types</option>
+                                <option value="story">Story</option>
+                                <option value="photo">Photo</option>
+                                <option value="audio">Audio</option>
+                                <option value="video">Video</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label"><i class="fas fa-map-marker-alt me-2"></i>Location</label>
+                            <input type="text" class="form-control" id="locationFilter" placeholder="Search location...">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label"><i class="fas fa-calendar me-2"></i>Year</label>
+                            <input type="number" class="form-control" id="yearFilter" placeholder="e.g., 2020">
+                        </div>
+                        <div class="col-6 col-md-3 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="applyFilters()">
+                                <i class="fas fa-search me-2"></i>Apply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize map centered on Padre Garcia, Batangas
+    const map = L.map('map').setView([13.8753, 121.2142], 14);
+    
+    // Define base layers for different map views
+    const streetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    });
+    
+    const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+        maxZoom: 19
+    });
+    
+    const terrainMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+        maxZoom: 17
+    });
+    
+    // Add default layer (street map)
+    streetMap.addTo(map);
+    
+    // Define base maps for layer control
+    const baseMaps = {
+        "Street Map": streetMap,
+        "Satellite View": satelliteMap,
+        "Terrain Map": terrainMap
+    };
+    
+    // Add layer control to map
+    L.control.layers(baseMaps).addTo(map);
+    
+    // Fetch and display actual Padre Garcia municipality boundary from OpenStreetMap
+    fetch('https://nominatim.openstreetmap.org/search?q=Padre+Garcia,+Batangas,+Philippines&format=geojson&polygon_geojson=1&limit=1')
+        .then(response => response.json())
+        .then(data => {
+            if (data.features && data.features.length > 0) {
+                const boundary = data.features[0];
+                L.geoJSON(boundary, {
+                    style: {
+                        color: '#28a745',    
+                        weight: 3,            
+                        fillOpacity: 0,       // No fill
+                        dashArray: '10, 5'     
+                    },
+                    interactive: false        // Make non-clickable
+                }).addTo(map);
+            }
+        })
+        .catch(error => console.log('Boundary data not available:', error));
+    
+    let markers = [];
+    
+    // Fetch and display memories
+    function loadMemories(filters = {}) {
+        // Clear existing markers
+        markers.forEach(marker => map.removeLayer(marker));
+        markers = [];
+        
+        // Build query string
+        let queryParams = new URLSearchParams();
+        if (filters.type) queryParams.append('type', filters.type);
+        if (filters.location) queryParams.append('location', filters.location);
+        if (filters.year) queryParams.append('year', filters.year);
+        
+        const url = `/history/api/memories/map_data/?${queryParams.toString()}`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(memory => {
+                    if (memory.latitude && memory.longitude) {
+                        const marker = L.marker([memory.latitude, memory.longitude])
+                            .addTo(map)
+                            .bindPopup(`
+                                <div style="min-width: 200px;">
+                                    <h6>${memory.title}</h6>
+                                    <p class="mb-1"><small>${memory.description.substring(0, 100)}...</small></p>
+                                    <p class="mb-1"><strong>Type:</strong> ${memory.memory_type}</p>
+                                    <p class="mb-1"><strong>Location:</strong> ${memory.location}</p>
+                                    ${memory.date ? `<p class="mb-1"><strong>Date:</strong> ${memory.date}</p>` : ''}
+                                    <a href="/history/memories/${memory.id}/" class="btn btn-sm btn-primary mt-2">View Details</a>
+                                </div>
+                            `);
+                        markers.push(marker);
+                    }
+                });
+                
+                // Fit map to markers if any exist
+                if (markers.length > 0) {
+                    const group = L.featureGroup(markers);
+                    map.fitBounds(group.getBounds().pad(0.1));
+                }
+            })
+            .catch(error => console.error('Error loading memories:', error));
+    }
+    
+    // Apply filters
+    function applyFilters() {
+        const filters = {
+            type: document.getElementById('typeFilter').value,
+            location: document.getElementById('locationFilter').value,
+            year: document.getElementById('yearFilter').value
+        };
+        loadMemories(filters);
+    }
+    
+    // Load all memories on page load
+    loadMemories();
+</script>
+{% endblock %}

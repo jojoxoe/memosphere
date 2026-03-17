@@ -1,0 +1,71 @@
+{% extends 'history/base.html' %}
+
+{% block title %}Memory Chains - PADRE GARCIA{% endblock %}
+
+{% block content %}
+<div class="hero-section py-4 py-md-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="fas fa-link me-3"></i>Memory Chains</h1>
+        <p class="lead mb-0">Discover connected stories and events across Padre Garcia</p>
+    </div>
+</div>
+
+<div class="container my-4 my-md-5">
+    <div class="row g-3 g-md-4" id="chains-list">
+        <!-- Memory chains will be loaded here -->
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function loadChains() {
+        fetch('/history/api/chains/')
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('chains-list');
+                container.innerHTML = '';
+
+                const chains = data.results || data;
+
+                if (chains.length === 0) {
+                    container.innerHTML = '<div class="col-12"><div class="alert alert-info border-0 shadow-sm"><i class="fas fa-info-circle me-2"></i>No memory chains found.</div></div>';
+                    return;
+                }
+
+                chains.forEach(chain => {
+                    const card = document.createElement('div');
+                    card.className = 'col-sm-6 col-lg-4';
+                    card.innerHTML = `
+                        <div class="card memory-card h-100 border-0 shadow-sm">
+                            <div class="card-body p-4">
+                                <div class="mb-3">
+                                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                                         style="width: 56px; height: 56px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));">
+                                        <i class="fas fa-link text-white"></i>
+                                    </div>
+                                </div>
+                                <h5 class="card-title fw-bold mb-2">${chain.name}</h5>
+                                <p class="card-text text-muted mb-3">${chain.description}</p>
+                                <p class="text-muted mb-3">
+                                    <small><i class="fas fa-images me-1"></i>${chain.memories.length} connected memories</small>
+                                </p>
+                                <a href="/history/chains/${chain.id}/" class="btn btn-primary w-100">
+                                    <i class="fas fa-arrow-right me-2"></i>Explore Chain
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading chains:', error);
+                document.getElementById('chains-list').innerHTML =
+                    '<div class="col-12"><div class="alert alert-danger">Error loading memory chains.</div></div>';
+            });
+    }
+
+    loadChains();
+</script>
+{% endblock %}

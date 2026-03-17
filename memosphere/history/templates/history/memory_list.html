@@ -1,0 +1,644 @@
+{% extends 'history/base.html' %}
+
+{% block title %}Memories - PADRE GARCIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media (max-width: 768px) {
+        #memoryMap { height: 280px !important; }
+        #streetViewPano { height: 280px !important; }
+        .memory-form-media .col-md-3 { margin-bottom: 0.5rem; }
+    }
+    @media (max-width: 480px) {
+        #memoryMap { height: 220px !important; }
+        #streetViewPano { height: 220px !important; }
+        .d-flex.gap-2 { flex-direction: column; }
+        .d-flex.gap-2 .btn { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section py-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="fas fa-images me-3"></i>Community Memories</h1>
+        <p class="lead mb-0">Browse and share memories of Padre Garcia</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    {% if user.is_authenticated %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Submit a New Memory</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div id="submitAlert" class="alert" style="display:none;" role="alert"></div>
+                    <form id="memoryForm" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label"><i class="fas fa-heading me-2"></i>Title *</label>
+                                <input type="text" class="form-control" name="title" placeholder="Enter memory title" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label"><i class="fas fa-tag me-2"></i>Memory Type *</label>
+                                <select class="form-select" name="memory_type" id="memoryType" required>
+                                    <option value="">Select type...</option>
+                                    <option value="story">Story (text only)</option>
+                                    <option value="photo">Photo</option>
+                                    <option value="audio">Audio</option>
+                                    <option value="video">Video</option>
+                                </select>
+                                <small class="form-text text-muted">Story type doesn't require media files</small>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-align-left me-2"></i>Description *</label>
+                            <textarea class="form-control" name="description" rows="4" placeholder="Describe your memory in detail..." required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label"><i class="fas fa-map-marker-alt me-2"></i>Barangay *</label>
+                                <select class="form-select" name="location" id="barangaySelect" required>
+                                    <option value="">Select barangay...</option>
+                                </select>
+                                <div class="form-text">Select the barangay where this memory took place</div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-map-marked-alt me-2"></i>Pinpoint Location (Optional)</label>
+                            <div class="card border-2">
+                                <div class="card-body p-2">
+                                    <div id="memoryMap" style="height: 400px; border-radius: 8px;"></div>
+                                    <div class="form-text mt-2">
+                                        <i class="fas fa-info-circle me-1"></i>Click on the map to set the exact location of your memory. The marker shows the pinned location.
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-white p-2">
+                                    <button type="button" id="toggleUploadStreetView" class="btn btn-sm btn-success w-100" style="display: none;">
+                                        <i class="fas fa-street-view me-2"></i>Preview Street View
+                                    </button>
+                                </div>
+                            </div>
+                            <input type="hidden" name="latitude" id="latitudeInput">
+                            <input type="hidden" name="longitude" id="longitudeInput">
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <strong>Selected coordinates:</strong> 
+                                    <span id="coordDisplay">Click on the map to select a location</span>
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <!-- Street View Panel -->
+                        <div id="uploadStreetViewCard" class="card shadow border-0 mb-3" style="display: none;">
+                            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0"><i class="fas fa-map-marked-alt me-2"></i>Location Preview</h6>
+                                <button type="button" id="closeUploadStreetView" class="btn btn-sm btn-light">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div id="uploadStreetViewContainer"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="row memory-form-media">
+                            <div class="col-6 col-md-3 mb-3">
+                                <label class="form-label"><i class="fas fa-calendar me-2"></i>Date</label>
+                                <input type="date" class="form-control" name="date">
+                            </div>
+                            <div class="col-6 col-md-3 mb-3">
+                                <label class="form-label"><i class="fas fa-image me-2"></i>Photo</label>
+                                <input type="file" class="form-control" name="photo" accept="image/*" id="photoInput">
+                                <small class="form-text text-muted">Max 10MB</small>
+                            </div>
+                            <div class="col-6 col-md-3 mb-3">
+                                <label class="form-label"><i class="fas fa-microphone me-2"></i>Audio</label>
+                                <input type="file" class="form-control" name="audio" accept="audio/*" id="audioInput">
+                                <small class="form-text text-muted">Max 50MB</small>
+                            </div>
+                            <div class="col-6 col-md-3 mb-3">
+                                <label class="form-label"><i class="fas fa-video me-2"></i>Video</label>
+                                <input type="file" class="form-control" name="video" accept="video/*" id="videoInput">
+                                <small class="form-text text-muted">Max 100MB</small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Memory
+                            </button>
+                            <button type="reset" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-redo me-2"></i>Reset
+                            </button>
+                        </div>
+                        <small class="text-muted d-block mt-3">
+                            <i class="fas fa-info-circle me-2"></i>Note: Your memory will be reviewed by local historians before being published.
+                        </small>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="alert alert-info border-0 shadow-sm">
+                <h5 class="alert-heading"><i class="fas fa-info-circle me-2"></i>Want to Share Your Memories?</h5>
+                <p>You need to be logged in to submit memories to PADRE GARCIA.</p>
+                <hr>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'user-login' %}?next={{ request.path }}" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login
+                    </a>
+                    <a href="{% url 'user-register' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-user-plus me-2"></i>Create Account
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <h3 class="fw-bold mb-4"><i class="fas fa-check-circle me-2" style="color: var(--primary-color);"></i>Verified Memories</h3>
+            <div id="memories-list" class="row g-4">
+                <!-- Memories will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Google Maps API with Street View -->
+<script>
+    function loadGoogleMapsAPI() {
+        return new Promise((resolve, reject) => {
+            if (typeof google !== 'undefined' && google.maps) {
+                resolve();
+                return;
+            }
+            
+            const script = document.createElement('script');
+            script.src = 'https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=geometry';
+            script.async = true;
+            script.defer = true;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error('Failed to load Google Maps API'));
+            document.head.appendChild(script);
+        });
+    }
+    
+    // Load Google Maps when page loads
+    loadGoogleMapsAPI().catch(err => console.error('Google Maps error:', err));
+</script>
+
+<script>
+    function loadMemories(showAll = false) {
+        const url = showAll ? '/history/api/memories/?show_all=true' : '/history/api/memories/';
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('memories-list');
+                container.innerHTML = '';
+                
+                if (data.results && data.results.length === 0) {
+                    container.innerHTML = '<div class="col-12"><div class="alert alert-info">No memories found.</div></div>';
+                    return;
+                }
+                
+                const memories = data.results || data;
+                memories.forEach(memory => {
+                    const card = document.createElement('div');
+                    card.className = 'col-sm-6 col-md-4 mb-4';
+                    card.innerHTML = `
+                        <div class="card memory-card h-100 border-0">
+                            ${memory.photo ? `<img src="${memory.photo}" class="card-img-top" alt="${memory.title}" style="height: 220px; object-fit: cover;">` : '<div style="height: 220px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); display: flex; align-items: center; justify-content: center;"><i class="fas fa-image fa-4x text-white opacity-50"></i></div>'}
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title fw-bold">${memory.title}</h5>
+                                    ${memory.is_verified ? '<span class="badge badge-verified"><i class="fas fa-check-circle me-1"></i>Verified</span>' : '<span class="badge badge-pending"><i class="fas fa-clock me-1"></i>Pending</span>'}
+                                </div>
+                                <p class="card-text text-muted">${memory.description.substring(0, 100)}...</p>
+                                <div class="mb-3">
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-tag me-1"></i><strong>Type:</strong> ${memory.memory_type}
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-map-marker-alt me-1"></i><strong>Location:</strong> ${memory.location}
+                                    </small>
+                                </div>
+                                <a href="/history/memories/${memory.id}/" class="btn btn-primary btn-sm w-100">
+                                    <i class="fas fa-eye me-2"></i>View Details
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading memories:', error);
+                document.getElementById('memories-list').innerHTML = 
+                    '<div class="col-12"><div class="alert alert-danger">Error loading memories.</div></div>';
+            });
+    }
+    
+    // Handle form submission
+    {% if user.is_authenticated %}
+    // Initialize map for pinpointing location
+    let memoryMap;
+    let marker;
+    
+    function initMemoryMap() {
+        // Initialize map centered on Padre Garcia, Batangas
+        memoryMap = L.map('memoryMap').setView([13.8753, 121.2142], 14);
+        
+        // Define base layers for different map views
+        const streetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        });
+        
+        const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 19
+        });
+        
+        const terrainMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+            maxZoom: 17
+        });
+        
+        // Add default layer (street map)
+        streetMap.addTo(memoryMap);
+        
+        // Define base maps for layer control
+        const baseMaps = {
+            "Street Map": streetMap,
+            "Satellite View": satelliteMap,
+            "Terrain Map": terrainMap
+        };
+        
+        // Add layer control to map
+        L.control.layers(baseMaps).addTo(memoryMap);
+        
+        // Fetch and display actual Padre Garcia municipality boundary from OpenStreetMap
+        fetch('https://nominatim.openstreetmap.org/search?q=Padre+Garcia,+Batangas,+Philippines&format=geojson&polygon_geojson=1&limit=1')
+            .then(response => response.json())
+            .then(data => {
+                if (data.features && data.features.length > 0) {
+                    const boundary = data.features[0];
+                    
+                    // Store boundary for validation
+                    padreGarciaBoundary = L.geoJSON(boundary, {
+                        style: {
+                            color: '#28a745',      // Green outline
+                            weight: 3,             // Border thickness
+                            fillOpacity: 0.05,     // Light green fill to show clickable area
+                            fillColor: '#28a745',
+                            dashArray: '10, 5'     // Dashed line
+                        },
+                        interactive: false         // Make non-clickable
+                    }).addTo(memoryMap);
+                    
+                    // Store the actual boundary geometry for point-in-polygon check
+                    window.padreGarciaBoundaryGeometry = boundary.geometry;
+                }
+            })
+            .catch(error => console.log('Boundary data not available:', error));
+        
+        // Function to check if a point is inside the Padre Garcia boundary
+        function isPointInsideBoundary(lat, lng) {
+            if (!window.padreGarciaBoundaryGeometry) {
+                // Fallback to expanded rectangular bounds if boundary data not loaded yet
+                return (lat >= 13.82 && lat <= 13.93 && lng >= 121.17 && lng <= 121.26);
+            }
+            
+            // Use Leaflet's contains method for point-in-polygon check
+            const point = L.latLng(lat, lng);
+            const polygon = L.geoJSON(window.padreGarciaBoundaryGeometry);
+            
+            let inside = false;
+            polygon.eachLayer(function(layer) {
+                if (layer.getBounds && layer.getBounds().contains(point)) {
+                    // More precise check using ray casting algorithm
+                    const coords = layer.getLatLngs()[0];
+                    let j = coords.length - 1;
+                    
+                    for (let i = 0; i < coords.length; i++) {
+                        const xi = coords[i].lat, yi = coords[i].lng;
+                        const xj = coords[j].lat, yj = coords[j].lng;
+                        
+                        const intersect = ((yi > lng) !== (yj > lng)) &&
+                            (lat < (xj - xi) * (lng - yi) / (yj - yi) + xi);
+                        if (intersect) inside = !inside;
+                        
+                        j = i;
+                    }
+                }
+            });
+            
+            return inside;
+        }
+        
+        // Add click event to map
+        memoryMap.on('click', function(e) {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+            
+            // Check if point is inside Padre Garcia boundary
+            if (!isPointInsideBoundary(lat, lng)) {
+                showAlert('<i class="fas fa-exclamation-triangle me-2"></i>Please select a location inside Padre Garcia municipality boundaries (shown in green).', 'warning');
+                return;
+            }
+            
+            // Update hidden inputs
+            document.getElementById('latitudeInput').value = lat;
+            document.getElementById('longitudeInput').value = lng;
+            
+            // Update coordinate display
+            document.getElementById('coordDisplay').innerHTML = 
+                `<span class="text-success"><i class="fas fa-map-pin me-1"></i>Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}</span>`;
+            
+            // Remove existing marker if any
+            if (marker) {
+                memoryMap.removeLayer(marker);
+            }
+            
+            // Add new marker
+            marker = L.marker([lat, lng], {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34],
+                    shadowSize: [41, 41]
+                })
+            }).addTo(memoryMap);
+            
+            marker.bindPopup(`<strong>Selected Location</strong><br>Lat: ${lat.toFixed(6)}<br>Lng: ${lng.toFixed(6)}`).openPopup();
+            
+            // Show Street View button when location is pinned
+            document.getElementById('toggleUploadStreetView').style.display = 'block';
+        });
+        
+        // Fix map display issue
+        setTimeout(function() {
+            memoryMap.invalidateSize();
+        }, 100);
+    }
+    
+    // Street View functionality for upload form
+    let streetViewService = null;
+    let streetViewPanorama = null;
+    
+    document.getElementById('toggleUploadStreetView').addEventListener('click', function() {
+        const lat = parseFloat(document.getElementById('latitudeInput').value);
+        const lng = parseFloat(document.getElementById('longitudeInput').value);
+        
+        if (!lat || !lng) {
+            showAlert('<i class="fas fa-exclamation-triangle me-2"></i>Please select a location on the map first.', 'warning');
+            return;
+        }
+        
+        const streetViewCard = document.getElementById('uploadStreetViewCard');
+        const container = document.getElementById('uploadStreetViewContainer');
+        
+        if (streetViewCard.style.display === 'none') {
+            // Show Street View
+            streetViewCard.style.display = 'block';
+            this.innerHTML = '<i class="fas fa-eye-slash me-2"></i>Hide Street View';
+            
+            // Initialize Street View Service if not exists
+            if (!streetViewService) {
+                streetViewService = new google.maps.StreetViewService();
+            }
+            
+            // Clear container and show loading
+            container.innerHTML = '<div class="text-center p-5"><div class="spinner-border text-success" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-3">Loading Street View...</p></div>';
+            
+            // Check if Street View is available at this location
+            const location = new google.maps.LatLng(lat, lng);
+            
+            streetViewService.getPanorama({
+                location: location,
+                radius: 50,
+                source: google.maps.StreetViewSource.OUTDOOR
+            }, function(data, status) {
+                if (status === google.maps.StreetViewStatus.OK) {
+                    // Street View available - create panorama
+                    const panoLocation = data.location.latLng;
+                    
+                    container.innerHTML = '<div id="streetViewPano" style="height: 400px;"></div>';
+                    
+                    streetViewPanorama = new google.maps.StreetViewPanorama(
+                        document.getElementById('streetViewPano'),
+                        {
+                            position: panoLocation,
+                            pov: {
+                                heading: google.maps.geometry.spherical.computeHeading(panoLocation, location),
+                                pitch: 0
+                            },
+                            zoom: 1,
+                            addressControl: false,
+                            linksControl: true,
+                            panControl: true,
+                            enableCloseButton: false,
+                            fullscreenControl: true
+                        }
+                    );
+                } else {
+                    // No Street View available - show map with external link
+                    container.innerHTML = `
+                        <div class="p-4 text-center">
+                            <i class="fas fa-street-view fa-3x text-muted mb-3"></i>
+                            <h6>Street View not available at this location</h6>
+                            <p class="text-muted small mb-3">Google Street View coverage may not be available in this area yet.</p>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.open('https://www.google.com/maps/@${lat},${lng},18z', '_blank')">
+                                    <i class="fas fa-map me-1"></i>View on Google Maps
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success" onclick="window.open('https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}&zoom=18', '_blank')">
+                                    <i class="fas fa-map-marked-alt me-1"></i>OpenStreetMap
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            // Scroll to Street View
+            streetViewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+            // Hide Street View
+            streetViewCard.style.display = 'none';
+            this.innerHTML = '<i class="fas fa-street-view me-2"></i>Preview Street View';
+            container.innerHTML = '';
+            streetViewPanorama = null;
+        }
+    });
+    
+    // Close Street View button
+    document.getElementById('closeUploadStreetView').addEventListener('click', function() {
+        document.getElementById('uploadStreetViewCard').style.display = 'none';
+        document.getElementById('toggleUploadStreetView').innerHTML = '<i class="fas fa-street-view me-2"></i>Preview Street View';
+        document.getElementById('uploadStreetViewContainer').innerHTML = '';
+    });
+    
+    // Load barangays into dropdown
+    function loadBarangays() {
+        fetch('/history/api/barangays/')
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('barangaySelect');
+                data.barangays.forEach(barangay => {
+                    const option = document.createElement('option');
+                    option.value = barangay;
+                    option.textContent = barangay;
+                    select.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error loading barangays:', error));
+    }
+    
+    loadBarangays();
+    initMemoryMap();
+    
+    // Client-side file validation
+    function validateFileSize(file, maxSizeMB, fieldName) {
+        if (file && file.size > maxSizeMB * 1024 * 1024) {
+            return `${fieldName} file size must not exceed ${maxSizeMB}MB. Your file is ${(file.size / 1024 / 1024).toFixed(2)}MB.`;
+        }
+        return null;
+    }
+    
+    function showAlert(message, type = 'success') {
+        const alertDiv = document.getElementById('submitAlert');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        alertDiv.style.display = 'block';
+        
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            alertDiv.style.display = 'none';
+        }, 5000);
+    }
+    
+    document.getElementById('memoryForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const form = this;
+        const formData = new FormData(form);
+        const submitBtn = document.getElementById('submitBtn');
+        
+        // Validate file sizes client-side
+        const photoFile = document.getElementById('photoInput').files[0];
+        const audioFile = document.getElementById('audioInput').files[0];
+        const videoFile = document.getElementById('videoInput').files[0];
+        
+        const photoError = validateFileSize(photoFile, 10, 'Photo');
+        const audioError = validateFileSize(audioFile, 50, 'Audio');
+        const videoError = validateFileSize(videoFile, 100, 'Video');
+        
+        if (photoError || audioError || videoError) {
+            showAlert((photoError || audioError || videoError), 'danger');
+            return;
+        }
+        
+        // Get CSRF token from the form
+        const csrfToken = form.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        // Disable submit button and show loading
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+        
+        fetch('/history/api/memories/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(data => {
+                    throw { status: response.status, data: data };
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            showAlert('<i class="fas fa-check-circle me-2"></i>Memory submitted successfully! It will be reviewed by historians before being published.', 'success');
+            form.reset();
+            
+            // Reset map marker
+            if (marker) {
+                memoryMap.removeLayer(marker);
+                marker = null;
+            }
+            document.getElementById('coordDisplay').textContent = 'Click on the map to select a location';
+            
+            // Hide Street View button and panel
+            document.getElementById('toggleUploadStreetView').style.display = 'none';
+            document.getElementById('uploadStreetViewCard').style.display = 'none';
+            document.getElementById('uploadStreetViewContainer').innerHTML = '';
+            
+            // Reset button
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Submit Memory';
+            
+            // Scroll to alert
+            document.getElementById('submitAlert').scrollIntoView({ behavior: 'smooth' });
+            
+            // Reload memories
+            loadMemories();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Submit Memory';
+            
+            let errorMessage = '<i class="fas fa-exclamation-triangle me-2"></i>';
+            
+            if (error.data) {
+                // Handle validation errors
+                if (typeof error.data === 'object') {
+                    errorMessage += 'Validation errors:<ul class="mb-0 mt-2">';
+                    for (const [field, messages] of Object.entries(error.data)) {
+                        const fieldMessages = Array.isArray(messages) ? messages : [messages];
+                        fieldMessages.forEach(msg => {
+                            errorMessage += `<li><strong>${field}:</strong> ${msg}</li>`;
+                        });
+                    }
+                    errorMessage += '</ul>';
+                } else {
+                    errorMessage += error.data;
+                }
+            } else if (error.status === 403) {
+                errorMessage += 'Permission denied. Please log in and try again.';
+            } else if (error.status === 413) {
+                errorMessage += 'File too large. Please reduce the file size and try again.';
+            } else {
+                errorMessage += 'Error submitting memory. Please check your connection and try again.';
+            }
+            
+            showAlert(errorMessage, 'danger');
+        });
+    });
+    {% endif %}
+    
+    // Load memories on page load
+    loadMemories();
+</script>
+{% endblock %}

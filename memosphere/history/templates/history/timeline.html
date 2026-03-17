@@ -1,0 +1,156 @@
+{% extends 'history/base.html' %}
+
+{% block title %}Timeline - PADRE GARCIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media (max-width: 480px) {
+        .timeline-year-header h3 { font-size: 1.25rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section py-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="fas fa-clock me-3"></i>Memory Timeline</h1>
+        <p class="lead mb-0">Journey through Padre Garcia's history, decade by decade</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 mb-5">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filter Timeline</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-4">
+                            <label class="form-label"><i class="fas fa-tag me-2"></i>Memory Type</label>
+                            <select class="form-select" id="typeFilter">
+                                <option value="">All Types</option>
+                                <option value="story">Story</option>
+                                <option value="photo">Photo</option>
+                                <option value="audio">Audio</option>
+                                <option value="video">Video</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label"><i class="fas fa-calendar-alt me-2"></i>Start Year</label>
+                            <input type="number" class="form-control" id="startYear" placeholder="e.g., 1950">
+                        </div>
+                        <div class="col-12 col-md-4 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="loadTimeline()">
+                                <i class="fas fa-search me-2"></i>Apply Filter
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div id="timeline-container">
+                <!-- Timeline items will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function loadTimeline() {
+        const type = document.getElementById('typeFilter').value;
+        const startYear = document.getElementById('startYear').value;
+        
+        let queryParams = new URLSearchParams();
+        if (type) queryParams.append('type', type);
+        if (startYear) queryParams.append('year', startYear);
+        
+        const url = `/history/api/memories/timeline/?${queryParams.toString()}`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('timeline-container');
+                container.innerHTML = '';
+                
+                if (data.length === 0) {
+                    container.innerHTML = '<div class="alert alert-info">No memories found for the selected criteria.</div>';
+                    return;
+                }
+                
+                // Group by year
+                const groupedByYear = {};
+                data.forEach(memory => {
+                    const year = memory.date ? new Date(memory.date).getFullYear() : 'Unknown';
+                    if (!groupedByYear[year]) {
+                        groupedByYear[year] = [];
+                    }
+                    groupedByYear[year].push(memory);
+                });
+                
+                // Sort years
+                const sortedYears = Object.keys(groupedByYear).sort((a, b) => {
+                    if (a === 'Unknown') return 1;
+                    if (b === 'Unknown') return -1;
+                    return b - a;
+                });
+                
+                // Display timeline
+                sortedYears.forEach(year => {
+                    const yearSection = document.createElement('div');
+                    yearSection.className = 'mb-5';
+                    yearSection.innerHTML = `
+                        <div class="mb-4 pb-3 timeline-year-header" style="border-bottom: 3px solid var(--primary-color);">
+                            <h3 class="fw-bold mb-0" style="color: var(--primary-color);">
+                                <i class="fas fa-calendar-alt me-2"></i>${year}
+                            </h3>
+                        </div>
+                        <div class="row g-4">
+                            ${groupedByYear[year].map(memory => `
+                                <div class="col-sm-6 col-lg-4">
+                                    <div class="card memory-card h-100 border-0">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                                <h5 class="card-title fw-bold">${memory.title}</h5>
+                                                <span class="badge badge-verified"><i class="fas fa-check-circle me-1"></i>Verified</span>
+                                            </div>
+                                            <p class="card-text text-muted">${memory.description.substring(0, 120)}...</p>
+                                            <div class="mb-3">
+                                                <small class="text-muted d-block">
+                                                    <i class="fas fa-tag me-1"></i><strong>Type:</strong> ${memory.memory_type}
+                                                </small>
+                                                <small class="text-muted d-block">
+                                                    <i class="fas fa-map-marker-alt me-1"></i><strong>Location:</strong> ${memory.location}
+                                                </small>
+                                                ${memory.date ? `<small class="text-muted d-block"><i class="fas fa-calendar me-1"></i><strong>Date:</strong> ${memory.date}</small>` : ''}
+                                            </div>
+                                            <a href="/history/memories/${memory.id}/" class="btn btn-primary btn-sm w-100">
+                                                <i class="fas fa-eye me-2"></i>View Details
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    container.appendChild(yearSection);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading timeline:', error);
+                document.getElementById('timeline-container').innerHTML = 
+                    '<div class="alert alert-danger">Error loading timeline. Please try again.</div>';
+            });
+    }
+    
+    // Load timeline on page load
+    loadTimeline();
+</script>
+{% endblock %}
